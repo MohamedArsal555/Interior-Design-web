@@ -6,7 +6,8 @@ from app.database.core import get_db
 from app.models.entities import Activity, Booking, Design, Designer, Furniture, Room, User
 from app.schemas.inputs import BookingStatus, DesignInput, DesignerInput, FurnitureInput, UserRole
 from app.services.auth import admin_user
-from app.services.media import save_image
+from app.services.furniture_service import create_furniture_entry, update_furniture_entry
+from app.services.media import save_furniture_model, save_image
 from app.services.records import commit, public, record, require
 
 router = APIRouter(prefix="/admin", tags=["Administration"], dependencies=[Depends(admin_user)])
@@ -21,6 +22,8 @@ def catalog_routes(group, model, schema):
 
     @router.post(f"/{group}", status_code=201, name=f"create_{group}")
     def create(data: schema, admin: User = Depends(admin_user), db: Session = Depends(get_db)):
+        if model is Furniture:
+            return create_furniture_entry(db, admin.id, data)
         item = model(**data.model_dump())
         db.add(item)
         record(db, admin.id, f"Created {group} entry")
@@ -30,6 +33,8 @@ def catalog_routes(group, model, schema):
     @router.put(f"/{group}/{{item_id}}", name=f"update_{group}")
     def update(item_id: int, data: schema, admin: User = Depends(admin_user),
                db: Session = Depends(get_db)):
+        if model is Furniture:
+            return update_furniture_entry(db, admin.id, item_id, data)
         item = require(db, model, item_id)
         for key, value in data.model_dump().items():
             setattr(item, key, value)
@@ -109,3 +114,8 @@ def change_booking(booking_id: int, data: BookingStatus, admin: User = Depends(a
 @router.post("/images", status_code=201)
 async def upload(file: UploadFile = File(...)):
     return {"image": await save_image(file)}
+
+
+@router.post("/furniture-models", status_code=201)
+async def upload_furniture_model(file: UploadFile = File(...)):
+    return await save_furniture_model(file)

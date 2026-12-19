@@ -20,7 +20,7 @@ export function SectionTitle({ label, title, description, children }) {
 export function PageIntro({ label, title, children, className = '', artwork }) {
   return <header className={'page-intro wrap ' + className}>
     {artwork}
-    <p className="eyebrow">{label}</p><h1>{title}</h1><p>{children}</p>
+    {label && <p className="eyebrow">{label}</p>}<h1>{title}</h1><p>{children}</p>
   </header>
 }
 

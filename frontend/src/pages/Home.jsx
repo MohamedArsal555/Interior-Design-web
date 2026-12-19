@@ -16,6 +16,17 @@ const workflow = [
 ]
 
 export default function Home() {
+  function scrollToExplore(event) {
+    const section = document.getElementById('explore')
+    if (!section) return
+    event.preventDefault()
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    section.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
+    if (window.location.hash !== '#explore') {
+      window.history.replaceState(null, '', '#explore')
+    }
+  }
+
   return <>
     <section className="hero">
       <HeroShowcase>
@@ -26,7 +37,7 @@ export default function Home() {
             <Link className="button light" to="/studio">Open the room planner <ArrowUpRight size={17} /></Link>
             <Link className="text-link action-shimmer" to="/gallery">Browse gallery <ArrowRight size={16} /></Link>
           </div>
-          <Link className="hero-anchor" to="#explore"><ArrowDown size={15} /> Explore rooms</Link>
+          <a className="hero-anchor" href="#explore" onClick={scrollToExplore}><ArrowDown size={15} /> Explore rooms</a>
         </div>
       </HeroShowcase>
     </section>
@@ -52,7 +63,6 @@ export default function Home() {
           <Link className="button light" to="/studio">Start a room plan <ArrowUpRight size={17} /></Link></div>
       </div>
     </section>
-    <AboutSection />
     <section id="how-it-works" className="wrap home-section">
       <SectionTitle label="HOW IT WORKS" title="From idea to room." />
       <div className="workflow-grid">{workflow.map(([Icon, title, description, to, label]) =>
@@ -60,13 +70,4 @@ export default function Home() {
           <TextLink to={to}>{label}</TextLink></article>)}</div>
     </section>
   </>
-}
-
-function AboutSection() {
-  return <section id="about" className="wrap home-section about-section" aria-labelledby="about-heading">
-    <div><p className="eyebrow">ABOUT DESIGNSPACE</p><h2 id="about-heading">Considered rooms.<br /><em>Everyday living.</em></h2>
-      <p>DesignSpace brings inspiration, layout planning and designer consultations together. Browse a room you like, adapt the details to your own dimensions, and save the result as a plan you can return to.</p>
-      <p>The planner uses metres and interactive furniture models to help you compare arrangements. Consultation requests and saved plans live in your studio dashboard.</p>
-      <Link to="/studio" className="button dark">Open the planner <ArrowUpRight size={17} /></Link>
-    </div><Media src="/images/bedroom.webp" alt="Soft linen bedroom with warm timber furniture" /></section>
 }

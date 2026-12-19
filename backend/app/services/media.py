@@ -1,6 +1,8 @@
 from io import BytesIO
+import json
 import os
 from pathlib import Path
+import struct
 import time
 from urllib.parse import unquote, urlsplit
 from uuid import uuid4
@@ -11,9 +13,13 @@ from fastapi import HTTPException, UploadFile
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from app.database.core import BACKEND
+from app.services.asset_validation import UPLOADS, save_validated_glb_upload
 
-UPLOADS = BACKEND / "uploads"
 LIMIT = 8 * 1024 * 1024
+
+
+async def save_furniture_model(file: UploadFile):
+    return await save_validated_glb_upload(file)
 
 
 async def save_image(file: UploadFile):

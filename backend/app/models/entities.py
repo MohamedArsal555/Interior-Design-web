@@ -1,6 +1,6 @@
 from datetime import date, datetime, timezone
 
-from sqlalchemy import JSON, Date, DateTime, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Date, DateTime, Float, ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.core import Base
@@ -40,6 +40,44 @@ class Furniture(Base):
     description: Mapped[str] = mapped_column(Text)
     image: Mapped[str] = mapped_column(String(1000))
     model: Mapped[str] = mapped_column(String(24))
+    model_asset: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), nullable=True)
+    model_asset_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    original_image: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    processed_image: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    model_source: Mapped[str] = mapped_column(String(24), default="template")
+    model_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    width: Mapped[float | None] = mapped_column(Float, nullable=True)
+    height: Mapped[float | None] = mapped_column(Float, nullable=True)
+    depth: Mapped[float | None] = mapped_column(Float, nullable=True)
+    generation_job_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
+
+class GenerationJob(Base):
+    __tablename__ = "generation_jobs"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    furniture_id: Mapped[int | None] = mapped_column(ForeignKey("furniture.id", ondelete="SET NULL"), nullable=True)
+    provider: Mapped[str] = mapped_column(String(24), default="triposr")
+    remote_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    status: Mapped[str] = mapped_column(String(24), default="Queued")
+    stage_message: Mapped[str] = mapped_column(String(300), default="Queued for processing.")
+    original_image: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    processed_image: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    glb_url: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    model_asset_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    model_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    bbox_width: Mapped[float | None] = mapped_column(Float, nullable=True)
+    bbox_height: Mapped[float | None] = mapped_column(Float, nullable=True)
+    bbox_depth: Mapped[float | None] = mapped_column(Float, nullable=True)
+    triangle_count: Mapped[int | None] = mapped_column(nullable=True)
+    vertex_count: Mapped[int | None] = mapped_column(nullable=True)
+    file_size: Mapped[int | None] = mapped_column(nullable=True)
+    inference_seconds: Mapped[float | None] = mapped_column(Float, nullable=True)
+    memory_mb: Mapped[float | None] = mapped_column(Float, nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    cancel_requested: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=now, onupdate=now)
 
 
 class Designer(Base):

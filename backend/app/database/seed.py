@@ -3,6 +3,7 @@ import os
 from sqlalchemy import func, select, update
 
 from app.models.entities import Design, Designer, Furniture, User
+from app.schemas.inputs import MODEL_DIMENSIONS
 from app.services.auth import hasher
 
 DESIGNS = [
@@ -35,8 +36,10 @@ def seed(db):
                           image=f"/images/{image}.webp"))
     for title, category, price, description, model in FURNITURE:
         if not db.scalar(select(Furniture.id).where(Furniture.title == title)):
+            w, h, d = MODEL_DIMENSIONS.get(model, (1.0, 0.8, 1.0))
             db.add(Furniture(title=title, category=category, price=price, description=description,
-                             model=model, image=f"/images/{model}.webp"))
+                             model=model, model_source="template", width=w, height=h, depth=d,
+                             image=f"/images/{model}.webp", original_image=f"/images/{model}.webp"))
     for name, specialty, bio in DESIGNERS:
         if not db.scalar(select(Designer.id).where(Designer.name == name)):
             db.add(Designer(name=name, specialty=specialty, bio=bio, image=""))
@@ -63,6 +66,10 @@ def upgrade_legacy_rolling_chairs(db):
         Furniture.model == "chair",
         func.lower(func.trim(Furniture.title)) == "rolling chair",
     ).values(model="rolling_chair"))
+    db.execute(update(Furniture).where(
+        Furniture.model == "table",
+        func.lower(func.trim(Furniture.title)) == "mini table",
+    ).values(model="mini_table"))
     db.commit()
 
 

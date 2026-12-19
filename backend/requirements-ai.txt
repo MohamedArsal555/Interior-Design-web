@@ -1,0 +1,21 @@
+# Isolated AI/ML dependencies for GPU inference (local NVIDIA GPU or Kaggle/Colab)
+# Install into a separate GPU-enabled Python environment; do not overwrite the base FastAPI CPU runtime unless GPU is available.
+torch>=2.1.0
+torchvision>=0.16.0
+transformers>=4.40.0
+huggingface-hub>=0.23.0
+einops>=0.7.0
+omegaconf>=2.3.0
+rembg>=2.0.57
+onnxruntime>=1.18.0
+trimesh>=4.4.0
+pygltflib>=1.16.2
+xatlas>=0.0.9
+PyMCubes>=0.1.4
+scipy>=1.11.0
+numpy>=1.26.0,<2.0.0
+Pillow>=11.0.0,<13.0.0
+fastapi>=0.115.0
+uvicorn>=0.34.0
+python-multipart>=0.0.20
+psutil>=5.9.0

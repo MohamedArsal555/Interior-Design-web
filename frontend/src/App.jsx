@@ -1,6 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, Route, Routes, useLocation, useMatch } from 'react-router-dom'
-import { Footer, Header } from './components/Layout.jsx'
+import { Footer, Sidebar } from './components/Layout.jsx'
 import { PageIntro } from './components/UI.jsx'
 import { useAuth } from './context/Auth.jsx'
 import { AuthPage, Dashboard } from './pages/Account.jsx'
@@ -20,7 +20,7 @@ function Protected({ children, admin = false }) {
 }
 
 function Missing() {
-  return <><PageIntro label="PAGE NOT FOUND" title="This room is empty.">The page may have moved.</PageIntro>
+  return <><PageIntro label="PAGE NOT FOUND" title="This room is empty">The page may have moved.</PageIntro>
     <div className="wrap listing"><Link className="button dark" to="/">Back to home</Link></div></>
 }
 
@@ -29,20 +29,32 @@ export default function App() {
   const { pathname, hash } = useLocation()
   const loginRoute = useMatch('/login')
   const registerRoute = useMatch('/register')
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return localStorage.getItem('designspace-sidebar') === 'collapsed' } catch { return false }
+  })
   const showNavigation = Boolean(user) && !loginRoute && !registerRoute
+  function toggleSidebar() {
+    setCollapsed(value => {
+      const next = !value
+      try { localStorage.setItem('designspace-sidebar', next ? 'collapsed' : 'expanded') } catch {}
+      return next
+    })
+  }
   useEffect(() => {
     if (loading) return
     const section = hash && document.getElementById(hash.slice(1))
-    if (section) section.scrollIntoView({ block: 'start' })
-    else window.scrollTo({ top: 0, behavior: 'instant' })
+    if (section) {
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      section.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' })
+    }
   }, [pathname, hash, loading, user])
-  return <>
-    <a className="sr-only skip-link" href="#main-content">Skip to content</a>
-    {showNavigation && <Header />}
+
+  const routes = (
     <main id="main-content">
       <Routes>
         <Route path="/" element={<Protected><Home /></Protected>} />
-        <Route path="/about" element={<Protected><Navigate to="/#about" replace /></Protected>} />
         <Route path="/gallery" element={<Protected><Gallery /></Protected>} />
         <Route path="/furniture" element={<Protected><Furniture /></Protected>} />
         <Route path="/studio" element={<Protected><Studio /></Protected>} />
@@ -56,6 +68,18 @@ export default function App() {
         <Route path="*" element={<Protected><Missing /></Protected>} />
       </Routes>
     </main>
-    {showNavigation && <Footer />}
+  )
+
+  return <>
+    <a className="sr-only skip-link" href="#main-content">Skip to content</a>
+    {showNavigation ? (
+      <div className={'app-shell' + (collapsed ? ' is-collapsed' : '')}>
+        <Sidebar collapsed={collapsed} onToggle={toggleSidebar} />
+        <div className="app-workspace">
+          {routes}
+          <Footer />
+        </div>
+      </div>
+    ) : routes}
   </>
 }

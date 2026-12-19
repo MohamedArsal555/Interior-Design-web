@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS furniture (
   description TEXT NOT NULL, 
   image VARCHAR(1000) NOT NULL, 
   model VARCHAR(24) NOT NULL, 
+  model_asset JSON NULL,
   PRIMARY KEY (id), 
   UNIQUE (title)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

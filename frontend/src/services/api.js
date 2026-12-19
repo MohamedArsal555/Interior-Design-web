@@ -1,18 +1,29 @@
 import { useEffect, useState } from 'react'
 import { furnitureModel } from './room.js'
 
+const unavailable = 'Cannot reach the DesignSpace server. Check that it is running, then try again.'
+
 export async function api(path, { method = 'GET', data, signal } = {}) {
   const upload = data instanceof FormData
-  const response = await fetch('/api' + path, {
-    method, signal, credentials: 'same-origin',
-    headers: data && !upload ? { 'Content-Type': 'application/json' } : undefined,
-    body: data ? (upload ? data : JSON.stringify(data)) : undefined,
-  })
+  const body = data ? (upload ? data : JSON.stringify(data)) : undefined
+  let response
+  try {
+    response = await fetch('/api' + path, {
+      method, signal, credentials: 'same-origin',
+      headers: data && !upload ? { 'Content-Type': 'application/json' } : undefined,
+      body,
+    })
+  } catch (error) {
+    if (!(error instanceof TypeError) || signal?.aborted) throw error
+    throw new Error(unavailable, { cause: error })
+  }
   if (response.status === 204) return null
   const result = await response.json().catch(() => null)
   if (!response.ok) {
     const detail = Array.isArray(result?.detail) ? result.detail.map(item => item.msg).join(' ') : result?.detail
-    const error = new Error(detail || 'DesignSpace could not complete your request. Please try again.')
+    const connectionFailure = [502, 503, 504].includes(response.status)
+    const error = new Error(detail || (connectionFailure ? unavailable :
+      'DesignSpace could not complete your request. Please try again.'))
     error.status = response.status
     error.validation = Array.isArray(result?.detail) ? result.detail : []
     throw error
@@ -25,19 +36,21 @@ export async function saveWithChairModels(path, method, data) {
   try {
     return await api(path, { method, data })
   } catch (error) {
+    const customFallbacks = { rolling_chair: 'chair', mini_table: 'table', king_sofa: 'sofa' }
     const requiresUpgrade = error.status === 422 && error.validation?.some(issue =>
       issue.type === 'literal_error' && issue.loc?.at(-1) === 'model' &&
-      issue.input === 'rolling_chair' && issue.ctx?.expected?.includes("'chair'") &&
-      !issue.ctx.expected.includes("'rolling_chair'"))
+      Object.hasOwn(customFallbacks, issue.input) &&
+      !issue.ctx?.expected?.includes(`'${issue.input}'`))
     if (!requiresUpgrade) throw error
 
     const entries = data.furniture ?? [data]
     // Only use the legacy value if the existing title-based renderer can recover the same model.
-    if (entries.some(item => item.model === 'rolling_chair' &&
-      furnitureModel('chair', item.label ?? item.title) !== 'rolling_chair')) {
-      throw new Error('The backend is running an older version. Restart the DesignSpace backend on port 8000 to save this rolling chair.')
+    if (entries.some(item => Object.hasOwn(customFallbacks, item.model) &&
+      furnitureModel(customFallbacks[item.model], item.label ?? item.title) !== item.model)) {
+      throw new Error('The backend is running an older version. Restart the DesignSpace backend on port 8000 to save this furniture item.')
     }
-    const legacy = entries.map(item => item.model === 'rolling_chair' ? { ...item, model: 'chair' } : item)
+    const legacy = entries.map(item => Object.hasOwn(customFallbacks, item.model)
+      ? { ...item, model: customFallbacks[item.model] } : item)
     return api(path, { method, data: data.furniture ? { ...data, furniture: legacy } : legacy[0] })
   }
 }

@@ -1,10 +1,31 @@
 export const footprints = {
-  sofa: [2.15, .92], chair: [.76, .78], table: [1.1, .64], bed: [1.62, 2.05],
-  desk: [1.35, .64], plant: [.46, .46], cabinet: [1.4, .48], rolling_chair: [.76, .78],
+  sofa: [2.15, .92],
+  chair: [.76, .78],
+  table: [1.1, .64],
+  bed: [1.62, 2.05],
+  desk: [1.35, .64],
+  plant: [.46, .46],
+  cabinet: [1.4, .48],
+  rolling_chair: [.76, .78],
+  mini_table: [.9, .9],
+  king_sofa: [2.15, .92],
 }
 
-export function furnitureModel(model, label) {
-  return model === 'chair' && label?.trim().toLowerCase() === 'rolling chair' ? 'rolling_chair' : model
+export const defaultDimensions = {
+  sofa: [2.15, .78, .92],
+  chair: [.76, .80, .78],
+  table: [1.1, .47, .64],
+  bed: [1.62, .93, 2.05],
+  desk: [1.35, 1.05, .64],
+  plant: [.46, .86, .46],
+  cabinet: [1.4, .68, .48],
+  rolling_chair: [.76, 1.05, .78],
+  mini_table: [.9, .36, .9],
+  king_sofa: [2.15, .82, .92],
+}
+
+export function furnitureModel(model) {
+  return Object.hasOwn(footprints, model) ? model : 'chair'
 }
 
 export const finishes = {
@@ -34,61 +55,192 @@ const presets = {
 
 export function makeRoom(category = 'Living room') {
   return {
-    name: 'My ' + category.toLowerCase(), category, wall: palettes[0][1], floor: 'oak', width: 5, depth: 4.5,
-    furniture: presets[category].map(([label, model, x, z, rotation = 0], index) =>
-      ({ key: 'preset-' + index, label, model, x, z, rotation })),
+    name: 'My ' + category.toLowerCase(),
+    category,
+    wall: palettes[0][1],
+    floor: 'oak',
+    width: 5,
+    depth: 4.5,
+    furniture: presets[category].map(([label, model, x, z, rotation = 0], index) => {
+      const [width, height, depth] = defaultDimensions[model]
+      return {
+        key: 'preset-' + index,
+        label,
+        model,
+        model_source: 'template',
+        width,
+        height,
+        depth,
+        scale: 1,
+        x,
+        z,
+        rotation,
+        color: null,
+        material: 'default',
+        locked: false,
+      }
+    }),
   }
 }
 
+export function normalizeRotation(deg) {
+  const num = Number(deg) || 0
+  return ((num % 360) + 360) % 360
+}
+
+export function baseDimensionsOf(item) {
+  const model = furnitureModel(item.model)
+  const [defW, defH, defD] = defaultDimensions[model]
+  const width = Number(item.width ?? item.model_asset?.width ?? defW)
+  const height = Number(item.height ?? item.model_asset?.height ?? defH)
+  const depth = Number(item.depth ?? item.model_asset?.depth ?? defD)
+  return [width, height, depth]
+}
+
+export function dimensionsOf(item) {
+  const [baseW, baseH, baseD] = baseDimensionsOf(item)
+  const scale = Number(item.scale ?? 1)
+  return [
+    Math.min(8, baseW * scale),
+    Math.min(2.38, baseH * scale),
+    Math.min(8, baseD * scale),
+  ]
+}
+
 export function sizeOf(item) {
-  const [width, depth] = footprints[furnitureModel(item.model, item.label)]
-  return item.rotation % 180 ? [depth, width] : [width, depth]
+  const [width, , depth] = dimensionsOf(item)
+  return [width, depth]
+}
+
+export function obbCorners(x, z, width, depth, rotationDeg = 0) {
+  const rad = normalizeRotation(rotationDeg) * Math.PI / 180
+  const cosA = Math.cos(rad)
+  const sinA = Math.sin(rad)
+  const hw = width / 2
+  const hd = depth / 2
+  const local = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]]
+  return local.map(([lx, lz]) => [x + lx * cosA - lz * sinA, z + lx * sinA + lz * cosA])
+}
+
+export function obbOverlaps(a, b, eps = 1e-4) {
+  const cornersA = obbCorners(...a)
+  const cornersB = obbCorners(...b)
+  const axes = []
+  for (const corners of [cornersA, cornersB]) {
+    for (let i = 0; i < 2; i++) {
+      const dx = corners[i + 1][0] - corners[i][0]
+      const dz = corners[i + 1][1] - corners[i][1]
+      const len = Math.hypot(dx, dz)
+      if (len > 1e-9) axes.push([dx / len, dz / len])
+    }
+  }
+  for (const [ax, az] of axes) {
+    const projA = cornersA.map(([px, pz]) => px * ax + pz * az)
+    const projB = cornersB.map(([px, pz]) => px * ax + pz * az)
+    if (Math.max(...projA) <= Math.min(...projB) + eps || Math.max(...projB) <= Math.min(...projA) + eps) {
+      return false
+    }
+  }
+  return true
 }
 
 export function fits(item, room, others = room.furniture) {
-  const [width, depth] = sizeOf(item)
-  if (Math.abs(item.x) + width / 2 > room.width / 2 + .00001 ||
-      Math.abs(item.z) + depth / 2 > room.depth / 2 + .00001) return false
+  const [width, , depth] = dimensionsOf(item)
+  const rot = normalizeRotation(item.rotation)
+  const corners = obbCorners(item.x, item.z, width, depth, rot)
+  for (const [cx, cz] of corners) {
+    if (Math.abs(cx) > room.width / 2 + 1e-4 || Math.abs(cz) > room.depth / 2 + 1e-4) {
+      return false
+    }
+  }
+  const box = [item.x, item.z, width, depth, rot]
   return others.every(other => {
     if (item.key === other.key) return true
-    const [otherWidth, otherDepth] = sizeOf(other)
-    return Math.abs(item.x - other.x) >= (width + otherWidth) / 2 - .00001 ||
-      Math.abs(item.z - other.z) >= (depth + otherDepth) / 2 - .00001
+    const [ow, , od] = dimensionsOf(other)
+    return !obbOverlaps(box, [other.x, other.z, ow, od, normalizeRotation(other.rotation)])
   })
 }
 
+export function snapPlacement(x, z, item, room, { gridSnap = false, wallSnap = false } = {}) {
+  let nx = x
+  let nz = z
+  if (gridSnap) {
+    nx = Math.round(nx * 10) / 10
+    nz = Math.round(nz * 10) / 10
+  }
+  if (wallSnap) {
+    const [width, , depth] = dimensionsOf(item)
+    const corners = obbCorners(0, 0, width, depth, normalizeRotation(item.rotation))
+    const halfSpanX = Math.max(...corners.map(([cx]) => Math.abs(cx)))
+    const halfSpanZ = Math.max(...corners.map(([, cz]) => Math.abs(cz)))
+    const maxX = Math.max(0, room.width / 2 - halfSpanX)
+    const maxZ = Math.max(0, room.depth / 2 - halfSpanZ)
+    const threshold = 0.14
+    if (Math.abs(nx - maxX) < threshold) nx = maxX
+    else if (Math.abs(nx + maxX) < threshold) nx = -maxX
+    if (Math.abs(nz - maxZ) < threshold) nz = maxZ
+    else if (Math.abs(nz + maxZ) < threshold) nz = -maxZ
+  }
+  return [Math.round(nx * 1000) / 1000, Math.round(nz * 1000) / 1000]
+}
+
 export function findPlacement(item, room) {
-  const [width, depth] = sizeOf(item)
-  if (width > room.width || depth > room.depth) return null
-  const xLimit = (room.width - width) / 2
-  const zLimit = (room.depth - depth) / 2
-  // Feasible positions can begin at a wall or at the edge of an existing piece.
+  const [width, , depth] = dimensionsOf(item)
+  if (width > room.width + 1e-4 || depth > room.depth + 1e-4) return null
+  const xLimit = Math.max(0, (room.width - width) / 2)
+  const zLimit = Math.max(0, (room.depth - depth) / 2)
   const xs = new Set([0, -xLimit, xLimit])
   const zs = new Set([0, -zLimit, zLimit])
   for (const other of room.furniture) {
-    const [otherWidth, otherDepth] = sizeOf(other)
-    xs.add(other.x - (otherWidth + width) / 2).add(other.x + (otherWidth + width) / 2)
-    zs.add(other.z - (otherDepth + depth) / 2).add(other.z + (otherDepth + depth) / 2)
+    const [ow, , od] = dimensionsOf(other)
+    const span = Math.max(ow, od)
+    xs.add(other.x - (span + width) / 2).add(other.x + (span + width) / 2)
+    zs.add(other.z - (span + depth) / 2).add(other.z + (span + depth) / 2)
   }
   let nearest = null
   let distance = Infinity
   for (const z of zs) {
     for (const x of xs) {
-      const candidate = { ...item, x: Number(x.toFixed(5)), z: Number(z.toFixed(5)) }
-      const squaredDistance = x * x + z * z
-      if (squaredDistance < distance && fits(candidate, room)) {
+      const candidate = { ...item, x: Number(x.toFixed(4)), z: Number(z.toFixed(4)) }
+      const sq = x * x + z * z
+      if (sq < distance && fits(candidate, room)) {
         nearest = candidate
-        distance = squaredDistance
+        distance = sq
       }
     }
   }
-  return nearest
+  if (nearest) return nearest
+
+  // Fallback spiral grid search for rotated or dense rooms.
+  for (let r = 0.25; r <= Math.max(room.width, room.depth); r += 0.25) {
+    for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 6) {
+      const cx = Number((Math.cos(angle) * r).toFixed(3))
+      const cz = Number((Math.sin(angle) * r).toFixed(3))
+      const candidate = { ...item, x: cx, z: cz }
+      if (fits(candidate, room)) return candidate
+    }
+  }
+  return null
 }
 
 export function payload(room) {
   const { name, category, wall, floor, width, depth, furniture } = room
-  return { name, category, wall, floor, width, depth,
-    furniture: furniture.map(item => ({ ...item, model: furnitureModel(item.model, item.label) })) }
+  return {
+    name,
+    category,
+    wall,
+    floor,
+    width,
+    depth,
+    furniture: furniture.map(item => ({
+      ...item,
+      model: furnitureModel(item.model),
+      rotation: normalizeRotation(item.rotation),
+      scale: Number(item.scale ?? 1),
+      material: item.material || 'default',
+      locked: Boolean(item.locked),
+    })),
+  }
 }
 
 export function readDraft(ownerId, roomId) {

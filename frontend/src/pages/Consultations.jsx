@@ -92,7 +92,7 @@ export default function Consultations() {
   const isAdmin = user?.role === 'admin'
   const navigate = useNavigate()
   const location = useLocation()
-  return <><PageIntro label="DESIGNER CONSULTATIONS" title="A fresh eye for your space.">
+  return <><PageIntro className="consultations-intro" title="Designer Consultations">
     Choose a designer and request a one-to-one consultation about your room.
   </PageIntro><section className="wrap listing">
     {isAdmin && <div className="designer-toolbar">

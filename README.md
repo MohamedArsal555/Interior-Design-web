@@ -1,10 +1,12 @@
 # DesignSpace
 
-DesignSpace is a responsive interior design and room customization platform. React and Tailwind CSS power the interface, FastAPI serves the API, SQLAlchemy supports MySQL and SQLite, and Three.js renders the room preview. The top navigation links to Home, the gallery, planner, standalone 3D preview, furniture and consultations. The About section is on Home. Signed-in users also see My studio, and administrators see Admin.
+DesignSpace is a responsive interior design and room customization platform. React and Tailwind CSS power the interface, FastAPI serves the API, SQLAlchemy supports MySQL and SQLite, and Babylon.js renders the room preview. The top navigation links to Home, the gallery, planner, standalone 3D preview, furniture and consultations. The About section is on Home. Signed-in users also see My studio, and administrators see Admin.
 
 ## Run locally
 
-Use Python 3.10+ and Node.js 20.19+ or 22.12+. Open two terminals at this project root.
+Use Python 3.10+ and Node.js 20.19+ or 22.12+ for development. On Windows, double-click `Start-DesignSpace.cmd` after installing the dependencies below. One local server hosts the built site and API on ports 5173 and 8000. Keep its window open and visit http://127.0.0.1:5173. Run `npm.cmd run build` in `frontend` to refresh the built site after edits. Close the launcher before using the two development terminals below.
+
+For a first-time setup or to start the services individually, open two terminals at this project root.
 
 Backend in PowerShell:
 
@@ -39,9 +41,10 @@ A fresh local SQLite database automatically loads the sample catalog. The includ
 - Save a room, then open or delete it in My studio. The last draft is available for the current browser tab. The database stores saved rooms for access after signing in again.
 - Choose a designer, date and available time in IST to request a consultation. View the status or cancel from My studio. Admins can confirm, complete or cancel a request.
 - Admins can add, edit and remove design and furniture entries, manage designer profiles, change user roles, and view recent activity.
+- To give a furniture item its own appearance in the planner, attach a static GLB in the catalog editor and enter its width, depth and height in metres. Use an embedded GLB up to 15 MB with PNG or JPEG textures. Select the built-in template explicitly for items that use a shared shape. Saved rooms keep the model and dimensions used when the item was placed.
 
 ## Production build
 
 Run `npm run build` in `frontend`. Serve `frontend/dist` with an SPA fallback to `index.html`, and reverse proxy `/api` and, for local image storage, `/uploads` to the FastAPI process. Set `WEB_ORIGINS` to the HTTPS frontend origin, set `COOKIE_SECURE=true`, and retain persistent storage for the database and locally uploaded images. Catalog and booking dates are managed through the application.
 
-The included interior photography was generated for this project. The furniture catalog images are renders of the Three.js furniture models.
+The included interior photography was generated for this project. The furniture catalog images are renders of the furniture models.

@@ -128,7 +128,7 @@ export function Dashboard() {
     }
   }
 
-  return <><PageIntro className="studio-greeting" artwork={<StudioVignette />} label="MY STUDIO" title={'Hello, ' + user.name.split(' ')[0] + '.'}>Return to a room plan, revisit a favourite or check a consultation.</PageIntro>
+  return <><PageIntro className="studio-greeting" artwork={<StudioVignette />} label="MY STUDIO" title={'Hello, ' + user.name.split(' ')[0]}>Return to a room plan, revisit a favourite or check a consultation.</PageIntro>
     <section className="wrap listing">
       <div className="pills">{[['rooms', 'Saved rooms'], ['favorites', 'Favourites'], ['bookings', 'Consultations'], ['profile', 'Profile']].map(([id, label]) =>
         <button key={id} type="button" aria-pressed={tab === id} onClick={() => { setTab(id); setError(''); setMessage('') }}>{label}</button>)}</div>

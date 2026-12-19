@@ -1,15 +1,21 @@
-import { useState } from 'react'
-import { ArrowUpRight, Menu, UserRound, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import {
+  Armchair, Box, CalendarDays, Home, Images, LogOut, Menu,
+  PanelLeftClose, PanelLeftOpen, ShieldCheck, UserRound, X,
+} from 'lucide-react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/Auth.jsx'
 import { Brand, ErrorNote, Modal } from './UI.jsx'
 
 const studioLinks = [
-  ['/', 'Home'], ['/gallery', 'Gallery'], ['/studio', 'Room Planner'],
-  ['/furniture', 'Furniture'], ['/consultations', 'Consultations'],
+  ['/', 'Home', Home],
+  ['/gallery', 'Gallery', Images],
+  ['/studio', 'Room Planner', Box],
+  ['/furniture', 'Furniture', Armchair],
+  ['/consultations', 'Consultations', CalendarDays],
 ]
 
-export function Header() {
+export function Sidebar({ collapsed, onToggle }) {
   const { user, logout } = useAuth()
   const [opened, setOpened] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -17,6 +23,16 @@ export function Header() {
   const [error, setError] = useState('')
   const navigate = useNavigate()
   const close = () => setOpened(false)
+
+  useEffect(() => {
+    if (!opened) return undefined
+    const onKey = event => {
+      if (event.key === 'Escape') setOpened(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [opened])
+
   async function signOut() {
     if (signingOut) return
     setSigningOut(true)
@@ -32,25 +48,112 @@ export function Header() {
       setSigningOut(false)
     }
   }
-  return <header className="site-header">
-    <div className="nav-inner">
+
+  return <>
+    <header className="mobile-topbar">
       <Brand />
-      <button className="icon-button nav-toggle" type="button" onClick={() => setOpened(value => !value)}
-        aria-label={opened ? 'Close navigation' : 'Open navigation'} aria-expanded={opened} aria-controls="main-nav">
-        {opened ? <X /> : <Menu />}
+      <button
+        className="icon-button nav-toggle"
+        type="button"
+        onClick={() => setOpened(value => !value)}
+        aria-label={opened ? 'Close navigation' : 'Open navigation'}
+        aria-expanded={opened}
+        aria-controls="main-sidebar"
+      >
+        {opened ? <X size={19} /> : <Menu size={19} />}
       </button>
-      <nav id="main-nav" className={opened ? 'nav open' : 'nav'} aria-label="Main navigation">
-        {studioLinks.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'} onClick={close}>{label}</NavLink>)}
-        {user?.role === 'admin' && <NavLink to="/admin" onClick={close}>Admin</NavLink>}
-        {user ? <div className="account-links">
-          <NavLink to="/dashboard" onClick={close}><UserRound size={16} /> My studio</NavLink>
-          <button type="button" className="plain-button action-shimmer" aria-haspopup="dialog" onClick={() => {
+    </header>
+
+    {opened && <div className="sidebar-backdrop" onClick={close} aria-hidden="true" />}
+
+    <aside
+      id="main-sidebar"
+      className={'site-sidebar' + (opened ? ' open' : '') + (collapsed ? ' is-collapsed' : '')}
+      aria-label="Sidebar navigation"
+    >
+      <div className="sidebar-head">
+        <Brand />
+        <button
+          type="button"
+          className="icon-button sidebar-close"
+          onClick={close}
+          aria-label="Close navigation"
+        >
+          <X size={18} />
+        </button>
+      </div>
+
+      <nav className="sidebar-nav" aria-label="Main navigation">
+        {studioLinks.map(([to, label, Icon]) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={to === '/'}
+            className="sidebar-link"
+            title={label}
+            aria-label={label}
+            onClick={close}
+          >
+            <Icon size={18} strokeWidth={1.75} />
+            <span className="nav-label">{label}</span>
+          </NavLink>
+        ))}
+
+        {user?.role === 'admin' && (
+          <NavLink
+            to="/admin"
+            className="sidebar-link"
+            title="Admin"
+            aria-label="Admin"
+            onClick={close}
+          >
+            <ShieldCheck size={18} strokeWidth={1.75} />
+            <span className="nav-label">Admin</span>
+          </NavLink>
+        )}
+      </nav>
+
+      <div className="sidebar-footer">
+        <NavLink
+          to="/dashboard"
+          className="sidebar-link"
+          title="My studio"
+          aria-label="My studio"
+          onClick={close}
+        >
+          <UserRound size={18} strokeWidth={1.75} />
+          <span className="nav-label">My studio</span>
+        </NavLink>
+
+        <button
+          type="button"
+          className="sidebar-link sidebar-signout action-shimmer"
+          title="Sign out"
+          aria-label="Sign out"
+          aria-haspopup="dialog"
+          onClick={() => {
             setError('')
             setConfirming(true)
-          }}>Sign out</button>
-        </div> : <Link className="button nav-signin" to="/login" onClick={close}>Sign in <ArrowUpRight size={15} /></Link>}
-      </nav>
-    </div>
+          }}
+        >
+          <LogOut size={18} strokeWidth={1.75} />
+          <span className="nav-label">Sign out</span>
+        </button>
+
+        <button
+          type="button"
+          className="sidebar-link sidebar-collapse"
+          onClick={onToggle}
+          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!collapsed}
+        >
+          {collapsed ? <PanelLeftOpen size={18} strokeWidth={1.75} /> : <PanelLeftClose size={18} strokeWidth={1.75} />}
+          <span className="nav-label">{collapsed ? 'Expand' : 'Collapse'}</span>
+        </button>
+      </div>
+    </aside>
+
     {confirming && user && <Modal title="Sign out of DesignSpace?" onClose={() => !signingOut && setConfirming(false)}>
       <p>You can sign in again to access your saved rooms and consultations.</p>
       <ErrorNote message={error} />
@@ -59,7 +162,7 @@ export function Header() {
         <button type="button" className="button dark" disabled={signingOut} onClick={signOut}>{signingOut ? 'Signing out…' : 'Sign out'}</button>
       </div>
     </Modal>}
-  </header>
+  </>
 }
 
 export function Footer() {
@@ -67,7 +170,7 @@ export function Footer() {
     <div><Brand /><p>Interior inspiration and room planning.</p></div>
     <nav aria-label="Footer navigation">
       <Link to="/gallery">Gallery</Link><Link to="/studio">Room Planner</Link>
-      <Link to="/consultations">Consultations</Link><Link to="/#about">About</Link>
+      <Link to="/consultations">Consultations</Link>
     </nav>
     <small>© {new Date().getFullYear()} DesignSpace</small>
   </div></footer>

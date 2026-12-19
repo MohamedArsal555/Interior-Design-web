@@ -47,7 +47,7 @@ export default function Admin() {
     }
   }
 
-  return <><PageIntro label="ADMIN DASHBOARD" title="Studio administration.">
+  return <><PageIntro title="Studio administration">
     Manage the design catalog, furniture, designers, accounts and consultation requests.
   </PageIntro><section className="wrap listing">
     <div className="admin-toolbar">
