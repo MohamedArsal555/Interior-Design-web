@@ -50,6 +50,10 @@ export function AuthPage({ mode }) {
         <p>{joining ? 'Save room plans, keep favourite designs and book consultations.' : 'Sign in to pick up where you left off.'}</p>
         <form onSubmit={submit} className="stack">
           {joining && <label>Name<input name="name" autoComplete="name" required minLength={2} maxLength={100} placeholder="Your name" /></label>}
+          {joining && <label>Role<select name="role" defaultValue="user" required>
+            <option value="user">User</option>
+            <option value="admin">Admin</option>
+          </select></label>}
           <label>Email<input name="email" type="email" autoComplete="email" required maxLength={254} placeholder="name@example.com" /></label>
           <label>Password<div className="password-field">
             <input name="password" type={visible ? 'text' : 'password'} autoComplete={joining ? 'new-password' : 'current-password'}

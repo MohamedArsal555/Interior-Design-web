@@ -1,6 +1,9 @@
 from contextlib import asynccontextmanager
 import mimetypes
 import os
+import socket
+import subprocess
+import sys
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -8,7 +11,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import inspect
 
-from app.database.core import Base, IS_SQLITE, Session, engine
+from app.database.core import BACKEND, Base, IS_SQLITE, Session, engine
 from app.database.migrations import run_migrations
 from app.database.seed import bootstrap_admin, seed
 from app.routers import accounts, admin, catalog, furniture_generation, projects
@@ -21,8 +24,33 @@ ORIGINS = {entry.strip() for entry in
            if entry.strip()}
 
 
+def ensure_local_gpu_relay():
+    """Start the loopback GPU relay when the paired local backend launches."""
+    if os.getenv("AI_INFERENCE_URL", "").rstrip("/") != "http://127.0.0.1:8091":
+        return
+    script = BACKEND / "gpu_relay.py"
+    if not script.is_file() or not (BACKEND / ".gpu-relay.json").is_file():
+        return
+    try:
+        with socket.create_connection(("127.0.0.1", 8091), timeout=0.5):
+            return
+    except OSError:
+        pass
+    kwargs = {"creationflags": subprocess.CREATE_NO_WINDOW} if sys.platform == "win32" else {}
+    try:
+        subprocess.Popen(
+            [sys.executable, str(script)], cwd=BACKEND,
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            **kwargs,
+        )
+    except OSError:
+        # The app remains available, including local and manual worker modes.
+        pass
+
+
 @asynccontextmanager
 async def lifespan(_app):
+    ensure_local_gpu_relay()
     new_database = not inspect(engine).has_table("designs")
     ensure_upload_dirs()
     Base.metadata.create_all(engine)

@@ -4,13 +4,21 @@ from sqlalchemy.exc import IntegrityError
 from app.models.entities import Activity
 
 
+def _activity_label(action: str) -> str:
+    # Keep internal model source identifiers out of the activity feed.
+    return action.replace(" (ai_generated)", "").replace("(ai_generated)", "").strip()
+
+
 def public(row):
-    return {column.name: getattr(row, column.name) for column in row.__table__.columns
+    data = {column.name: getattr(row, column.name) for column in row.__table__.columns
             if column.name not in {"password_hash", "session_version", "slot"}}
+    if isinstance(row, Activity):
+        data["action"] = _activity_label(data["action"])
+    return data
 
 
 def record(db, actor_id, action):
-    db.add(Activity(actor_id=actor_id, action=action))
+    db.add(Activity(actor_id=actor_id, action=_activity_label(action)))
 
 
 def commit(db, conflict="This record conflicts with an existing record."):

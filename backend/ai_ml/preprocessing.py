@@ -65,5 +65,5 @@ def prepare_for_model(rgba_image: Image.Image, target_size: int = 512, foregroun
     canvas = Image.new("RGBA", (target_size, target_size), (0, 0, 0, 0))
     offset_x = (target_size - new_w) // 2
     offset_y = (target_size - new_h) // 2
-    canvas.paste(resized, (offset_x, offset_y), resized)
+    canvas.paste(resized, (offset_x, offset_y))
     return canvas

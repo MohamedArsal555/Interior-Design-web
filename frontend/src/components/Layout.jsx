@@ -1,11 +1,51 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Armchair, Box, CalendarDays, Home, Images, LogOut, Menu,
-  PanelLeftClose, PanelLeftOpen, ShieldCheck, UserRound, X,
+  ShieldCheck, UserRound, X,
 } from 'lucide-react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/Auth.jsx'
-import { Brand, ErrorNote, Modal } from './UI.jsx'
+import { Brand, ErrorNote } from './UI.jsx'
+
+function SignOutDialog({ onClose, onConfirm, signingOut, error }) {
+  const dialog = useRef(null)
+  useEffect(() => {
+    const element = dialog.current
+    element.showModal()
+    return () => element.close()
+  }, [])
+  return <dialog
+    ref={dialog}
+    className="signout-dialog"
+    aria-labelledby="signout-dialog-title"
+    onCancel={event => {
+      event.preventDefault()
+      if (!signingOut) onClose()
+    }}
+    onClick={event => {
+      if (event.target !== event.currentTarget || signingOut) return
+      const rect = event.currentTarget.getBoundingClientRect()
+      if (event.clientX < rect.left || event.clientX > rect.right ||
+          event.clientY < rect.top || event.clientY > rect.bottom) onClose()
+    }}
+  >
+    <div className="signout-icon" aria-hidden="true">
+      <LogOut size={22} strokeWidth={1.9} />
+    </div>
+    <h2 id="signout-dialog-title">Sign out of DesignSpace?</h2>
+    <p>Your saved room plans, favourites and consultations stay safely in your account. You can sign back in anytime.</p>
+    <ErrorNote message={error} />
+    <div className="signout-actions">
+      <button type="button" className="signout-btn signout-cancel" disabled={signingOut} onClick={onClose}>
+        Cancel
+      </button>
+      <button type="button" className="signout-btn signout-confirm" disabled={signingOut} onClick={onConfirm}>
+        <LogOut size={16} strokeWidth={2} aria-hidden="true" />
+        <span>{signingOut ? 'Signing out…' : 'Sign Out'}</span>
+      </button>
+    </div>
+  </dialog>
+}
 
 const studioLinks = [
   ['/', 'Home', Home],
@@ -15,7 +55,7 @@ const studioLinks = [
   ['/consultations', 'Consultations', CalendarDays],
 ]
 
-export function Sidebar({ collapsed, onToggle }) {
+export function Sidebar() {
   const { user, logout } = useAuth()
   const [opened, setOpened] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -68,7 +108,7 @@ export function Sidebar({ collapsed, onToggle }) {
 
     <aside
       id="main-sidebar"
-      className={'site-sidebar' + (opened ? ' open' : '') + (collapsed ? ' is-collapsed' : '')}
+      className={'site-sidebar' + (opened ? ' open' : '')}
       aria-label="Sidebar navigation"
     >
       <div className="sidebar-head">
@@ -114,54 +154,41 @@ export function Sidebar({ collapsed, onToggle }) {
       </nav>
 
       <div className="sidebar-footer">
-        <NavLink
-          to="/dashboard"
-          className="sidebar-link"
-          title="My studio"
-          aria-label="My studio"
-          onClick={close}
-        >
-          <UserRound size={18} strokeWidth={1.75} />
-          <span className="nav-label">My studio</span>
-        </NavLink>
+        <div className="sidebar-account-row">
+          <NavLink
+            to="/dashboard"
+            className="sidebar-link"
+            title="My studio"
+            aria-label="My studio"
+            onClick={close}
+          >
+            <UserRound size={18} strokeWidth={1.75} />
+            <span className="nav-label">My studio</span>
+          </NavLink>
 
-        <button
-          type="button"
-          className="sidebar-link sidebar-signout action-shimmer"
-          title="Sign out"
-          aria-label="Sign out"
-          aria-haspopup="dialog"
-          onClick={() => {
-            setError('')
-            setConfirming(true)
-          }}
-        >
-          <LogOut size={18} strokeWidth={1.75} />
-          <span className="nav-label">Sign out</span>
-        </button>
-
-        <button
-          type="button"
-          className="sidebar-link sidebar-collapse"
-          onClick={onToggle}
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          aria-expanded={!collapsed}
-        >
-          {collapsed ? <PanelLeftOpen size={18} strokeWidth={1.75} /> : <PanelLeftClose size={18} strokeWidth={1.75} />}
-          <span className="nav-label">{collapsed ? 'Expand' : 'Collapse'}</span>
-        </button>
+          <button
+            type="button"
+            className="sidebar-signout-icon"
+            title="Sign out"
+            aria-label="Sign out"
+            aria-haspopup="dialog"
+            onClick={() => {
+              setError('')
+              setConfirming(true)
+            }}
+          >
+            <LogOut size={18} strokeWidth={1.75} />
+          </button>
+        </div>
       </div>
     </aside>
 
-    {confirming && user && <Modal title="Sign out of DesignSpace?" onClose={() => !signingOut && setConfirming(false)}>
-      <p>You can sign in again to access your saved rooms and consultations.</p>
-      <ErrorNote message={error} />
-      <div className="signout-actions">
-        <button type="button" className="button outline" disabled={signingOut} onClick={() => setConfirming(false)}>Cancel</button>
-        <button type="button" className="button dark" disabled={signingOut} onClick={signOut}>{signingOut ? 'Signing out…' : 'Sign out'}</button>
-      </div>
-    </Modal>}
+    {confirming && user && <SignOutDialog
+      signingOut={signingOut}
+      error={error}
+      onClose={() => !signingOut && setConfirming(false)}
+      onConfirm={signOut}
+    />}
   </>
 }
 

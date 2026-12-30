@@ -16,8 +16,12 @@ def _remove_with_rembg(image: Image.Image) -> Image.Image | None:
         return None
     buf = BytesIO()
     image.convert("RGBA").save(buf, format="PNG")
-    out_bytes = remove(buf.getvalue())
-    return Image.open(BytesIO(out_bytes)).convert("RGBA")
+    try:
+        out_bytes = remove(buf.getvalue())
+        with Image.open(BytesIO(out_bytes)) as result:
+            return result.convert("RGBA")
+    except Exception:
+        return None
 
 
 def _edge_aware_border_segmentation(image: Image.Image) -> Image.Image:
@@ -95,10 +99,12 @@ def remove_background(original_path: Path, processed_dir: Path) -> tuple[Path, s
     """Remove image background and persist RGBA PNG to processed_images/."""
     with Image.open(original_path) as src:
         transposed = ImageOps.exif_transpose(src)
-        rembg_result = _remove_with_rembg(transposed)
+        rgba = transposed.convert("RGBA")
+        alpha = np.asarray(rgba.getchannel("A"))
+        rembg_result = rgba if np.mean(alpha < 128) > 0.05 else _remove_with_rembg(transposed)
         if rembg_result is not None:
             result = rembg_result
-            method = "rembg"
+            method = "original_alpha" if rembg_result is rgba else "rembg"
         else:
             result = _edge_aware_border_segmentation(transposed)
             method = "edge_aware_matting"

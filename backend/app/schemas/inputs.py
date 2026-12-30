@@ -93,6 +93,7 @@ class Credentials(BaseModel):
 
 class Registration(Credentials):
     name: Name
+    role: Literal["user", "admin"] = "user"
     password: Password
 
 

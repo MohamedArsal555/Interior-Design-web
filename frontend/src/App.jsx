@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Link, Navigate, Route, Routes, useLocation, useMatch } from 'react-router-dom'
 import { Footer, Sidebar } from './components/Layout.jsx'
 import { PageIntro } from './components/UI.jsx'
@@ -29,17 +29,7 @@ export default function App() {
   const { pathname, hash } = useLocation()
   const loginRoute = useMatch('/login')
   const registerRoute = useMatch('/register')
-  const [collapsed, setCollapsed] = useState(() => {
-    try { return localStorage.getItem('designspace-sidebar') === 'collapsed' } catch { return false }
-  })
   const showNavigation = Boolean(user) && !loginRoute && !registerRoute
-  function toggleSidebar() {
-    setCollapsed(value => {
-      const next = !value
-      try { localStorage.setItem('designspace-sidebar', next ? 'collapsed' : 'expanded') } catch {}
-      return next
-    })
-  }
   useEffect(() => {
     if (loading) return
     const section = hash && document.getElementById(hash.slice(1))
@@ -73,8 +63,8 @@ export default function App() {
   return <>
     <a className="sr-only skip-link" href="#main-content">Skip to content</a>
     {showNavigation ? (
-      <div className={'app-shell' + (collapsed ? ' is-collapsed' : '')}>
-        <Sidebar collapsed={collapsed} onToggle={toggleSidebar} />
+      <div className="app-shell">
+        <Sidebar />
         <div className="app-workspace">
           {routes}
           <Footer />

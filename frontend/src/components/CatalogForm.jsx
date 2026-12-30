@@ -390,14 +390,15 @@ export default function CatalogForm({ group, item, onClose, onSaved }) {
                 </div>
 
                 <label>
-                  Pretrained AI Model
+                  Reconstruction method
                   <select value={provider} onChange={event => setProvider(event.target.value)} disabled={isJobActive}>
+                    <option value="dining_set">Six-seat dining set (structured preset)</option>
                     <option value="triposr">TripoSR (stabilityai/TripoSR)</option>
                     <option value="sf3d">Stable Fast 3D (stabilityai/stable-fast-3d)</option>
                   </select>
                 </label>
 
-                <label>
+                {provider !== 'dining_set' && <label>
                   Remote GPU Worker URL (Kaggle / Colab / Cloud GPU)
                   <div className="add-piece">
                     <input
@@ -419,7 +420,7 @@ export default function CatalogForm({ group, item, onClose, onSaved }) {
                       {checkingAi ? 'Checking…' : 'Check connection'}
                     </button>
                   </div>
-                </label>
+                </label>}
 
                 <div
                   className={'notice' + (aiStatus?.available ? ' success' : aiStatus ? ' error' : '')}
@@ -430,7 +431,7 @@ export default function CatalogForm({ group, item, onClose, onSaved }) {
                   ) : aiStatus ? (
                     <>
                       <div>
-                        <strong>{aiStatus.available ? 'AI Engine Ready' : 'AI Engine Unavailable'}</strong>
+                        <strong>{aiStatus.mode === 'structured' ? 'Structured preset' : aiStatus.available ? 'AI Engine Ready' : 'AI Engine Unavailable'}</strong>
                         {' — '}
                         {aiStatus.message}
                       </div>

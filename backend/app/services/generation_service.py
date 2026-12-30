@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ai_ml.background_removal import remove_background
-from ai_ml.inference import InferenceUnavailableError, run_image_to_3d
+from ai_ml.inference import InferenceResult, InferenceUnavailableError, run_image_to_3d
 from ai_ml.preprocessing import ImageValidationError, validate_and_store_original
 from app.database.core import BACKEND, Session as SessionFactory
 from app.models.entities import GenerationJob
@@ -82,7 +82,12 @@ async def _execute_job(job_id: str):
                 return
 
             _set_stage(job_id, "Generating", f"Running {provider} image-to-3D inference...")
-            result = await asyncio.to_thread(run_image_to_3d, proc_path, provider, 0.85, remote_url)
+            if provider == "dining_set":
+                from ai_ml.dining_set import make_dining_set
+                glb = await asyncio.to_thread(make_dining_set)
+                result = InferenceResult(glb, "DesignSpace six-seat dining set preset", 0.0, 0.0, "CPU")
+            else:
+                result = await asyncio.to_thread(run_image_to_3d, proc_path, provider, 0.85, remote_url)
 
             if _is_cancelled(job_id):
                 _set_stage(job_id, "Cancelled", "Cancelled after model inference.")

@@ -13,7 +13,7 @@ router = APIRouter(prefix="/auth", tags=["Accounts"])
 
 @router.post("/register", status_code=201)
 def register(data: Registration, response: Response, db: Session = Depends(get_db)):
-    user = User(name=data.name, email=data.email.lower(), password_hash=hasher.hash(data.password))
+    user = User(name=data.name, email=data.email.lower(), password_hash=hasher.hash(data.password), role=data.role)
     db.add(user)
     commit(db, "An account already uses that email.")
     set_session(response, user)

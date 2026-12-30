@@ -22,9 +22,11 @@ def hardware_status():
 
 @router.get("/ai/status")
 def engine_status(
-    provider: Literal["triposr", "sf3d"] = Query("triposr"),
+    provider: Literal["triposr", "sf3d", "dining_set"] = Query("triposr"),
     remote_url: str = Query("", max_length=500),
 ):
+    if provider == "dining_set":
+        return {"available": True, "mode": "structured", "provider": provider, "message": "Six-seat dining set preset. Geometry and colors are predefined."}
     return check_inference_availability(provider=provider, remote_url=remote_url or None)
 
 
@@ -36,7 +38,7 @@ def generation_history(db: Session = Depends(get_db)):
 @router.post("/generation-jobs", status_code=202)
 async def start_generation_job(
     file: UploadFile = File(...),
-    provider: Literal["triposr", "sf3d"] = Form("triposr"),
+    provider: Literal["triposr", "sf3d", "dining_set"] = Form("triposr"),
     remote_url: str = Form(""),
     admin=Depends(admin_user),
     db: Session = Depends(get_db),
